@@ -10,8 +10,43 @@
       "type": "object",
       "fa_icon": "fas fa-terminal",
       "description": "Define where the pipeline should find input data and save output data.",
-      "required": ["input", "outdir"],
+      "required": ["outdir"],
+      "anyOf": [
+        {"required": ["input"]},
+        {"required": ["gvcf_files", "reference_genome", "run_ancestry", "sampleset", "sample_pgs_mapping"]}
+      ],
       "properties": {
+        "gvcf_files": {
+          "description": "ICA: one to fifteen DRAGEN gVCFs.",
+          "anyOf": [
+            {"type": "string"},
+            {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 15}
+          ]
+        },
+        "reference_genome": {
+          "type": "string",
+          "description": "ICA: hg38 FASTA matching the gVCFs."
+        },
+        "sampleset": {
+          "type": "string",
+          "description": "ICA: sample set name."
+        },
+        "sample_pgs_mapping": {
+          "type": "string",
+          "description": "ICA: headered CSV linking each sample to its selected scores."
+        },
+        "scorefile_custom": {
+          "type": "string",
+          "description": "ICA: a tar.gz archive with one or more scoring files in PGS Catalog format."
+        },
+        "report_template": {
+          "type": "string",
+          "description": "ICA: Quarto template for individual reports."
+        },
+        "mhi_report_image": {
+          "type": "string",
+          "description": "Container image used by the gVCF and individual report processes."
+        },
         "input": {
           "type": "string",
           "format": "file-path",

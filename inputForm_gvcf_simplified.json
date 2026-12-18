@@ -1,0 +1,279 @@
+{
+  "fields": [
+    {
+      "id": "gvcf_files",
+      "label": "gVCF File",
+      "helpText": "gVCF file to process (e.g., .hard-filtered.gvcf.gz)",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 15,
+      "minValues": 1
+    },
+    {
+      "id": "reference_genome",
+      "label": "Human Reference Genome (hg38.gz)",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 1
+    },
+    {
+      "id": "Required options",
+      "label": "Required options",
+      "type": "section"
+    },
+    {
+      "id": "sampleset",
+      "label": "Sample Set Name",
+      "helpText": "Name identifier for this sample set (e.g. 'cohort1' 'run20250929'). Must not contain spaces or reserved characters (eg. _, -, .).",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "id": "run_ancestry",
+      "label": "run_ancestry",
+      "helpText": "Upload and select the pgsc_calc ancestry-reference archive (pgsc_HGDP+1kGP_v1.tar.zst). Keep it compressed so the workflow can stage it.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 1
+    },
+    {
+      "id": "report_template",
+      "label": "Patient Report Template",
+      "helpText": "Quarto template file (.qmd) for generating patient reports. By default, the pipeline will use a packaged template.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 0
+    },
+    {
+      "id": "outdir",
+      "label": "outdir",
+      "helpText": "The output directory where the results will be saved.",
+      "type": "textbox",
+      "value": "out",
+      "hidden": true
+    },
+    {
+      "id": "section_scorefiles",
+      "label": "PRS options",
+      "helpText": "Upload a headered CSV with the sample ID prefix followed by PGS accessions or custom score labels (for example, SAMPLE001,PGS004911,PGS005168).",
+      "type": "section"
+    },
+    {
+      "id": "sample_pgs_mapping",
+      "label": "Sample-to-PGS Mapping CSV (Upload)",
+      "helpText": "CSV file mapping sample IDs to specific PGS IDs for subset reports. Format: sample_id,pgs_id1,pgs_id2,... Each sample will get a subset report with only their specified PGS IDs.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 1
+    },
+    {
+      "id": "scorefile_custom",
+      "label": "Custom score file packaged in .tar.gz (Upload)",
+      "helpText": "Non-optional, must be used with PGS Catalog IDs. Custom scoring files must be in pgscalc-format: https://pgsc-calc.readthedocs.io/en/latest/how-to/calculate_pgscatalog.html",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 1
+    },
+    {
+      "id": "liftover",
+      "label": "liftover (Optional)",
+      "type": "checkbox",
+      "helpText": "Only use with custom scoring files. Perform liftover to match your target genomes. Requires build information in the header of the custom scoring files. Both chain files are required if liftover is enabled."
+    },
+    {
+      "id": "hg19_chain",
+      "label": "hg19 to hg38 Chain File (Optional)",
+      "helpText": "UCSC hg19ToHg38.over.chain.gz. Upload this and the reverse chain file whenever liftover is enabled.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 0
+    },
+    {
+      "id": "hg38_chain",
+      "label": "hg38 to hg19 Chain File (Optional)",
+      "helpText": "UCSC hg38ToHg19.over.chain.gz. Upload this and the forward chain file whenever liftover is enabled.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 0
+    },
+    {
+      "id": "min_lift",
+      "label": "min_lift",
+      "helpText": "Minimum proportion of variants required to successfully remap a scoring file to a different genome build.",
+      "type": "number",
+      "value": 0.95
+    },
+    {
+      "id": "keep_multiallelic",
+      "label": "keep_multiallelic",
+      "type": "checkbox",
+      "helpText": "Allow matches of scoring file variants to multiallelic variants in the target dataset"
+    },
+    {
+      "id": "keep_ambiguous",
+      "label": "keep_ambiguous",
+      "type": "checkbox",
+      "helpText": "Keep matches of scoring file variants to strand ambiguous variants (e.g. A/T and C/G SNPs) in the target dataset. This assumes the scoring file and target dataset report variants on the same strand."
+    },
+    {
+      "id": "min_overlap",
+      "label": "min_overlap",
+      "helpText": "Minimum proportion of variants present in both the score file and input target genomic data",
+      "type": "number",
+      "value": 0.75
+    },
+    {
+      "id": "section_referenceoptions",
+      "label": "Reference options",
+      "helpText": "Define how genomes and variants in REFERENCE panel are defined and processed for PCA",
+      "type": "section"
+    },
+    {
+      "id": "geno_ref",
+      "label": "geno_ref",
+      "helpText": "Exclude VARIANTS with percentage of missing genotype calls greater than a threshold (in reference genomes)",
+      "type": "number",
+      "value": 0.1
+    },
+    {
+      "id": "mind_ref",
+      "label": "mind_ref",
+      "helpText": "Exclude SAMPLES with percentage of missing genotype calls greater than a threshold (in reference genomes)",
+      "type": "number",
+      "value": 0.1
+    },
+    {
+      "id": "maf_ref",
+      "label": "maf_ref",
+      "helpText": "Exclude variants with minor allele frequency (MAF) lower than a threshold (in reference genomes)",
+      "type": "number",
+      "value": 0.05
+    },
+    {
+      "id": "hwe_ref",
+      "label": "hwe_ref",
+      "helpText": "Exclude variants with Hardy-Weinberg equilibrium exact test p-values below  a threshold (in reference genomes)",
+      "type": "number",
+      "value": 0.0001
+    },
+    {
+      "id": "indep_pairwise_ref",
+      "label": "indep_pairwise_ref",
+      "helpText": "Used to generate a list of variants in approximate linkage equilibrium in reference genomes. Window size - step size - unphased hardcall r^2 threshold.",
+      "type": "textbox",
+      "value": "1000 50 0.05"
+    },
+    {
+      "id": "ld_grch37",
+      "label": "ld_grch37",
+      "helpText": "Path to a file that contains areas of high linkage disequilibrium in the reference data (build GRCh37). Optional; by default, pgsc_calc will use a packaged LD file prepared by developers to be used for the proper build of the reference database.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 0
+    },
+    {
+      "id": "ld_grch38",
+      "label": "ld_grch38",
+      "helpText": "Path to a file that contains areas of high linkage disequilibrium in the reference data (build GRCh38). Optional; by default, pgsc_calc will use a packaged LD file prepared by developers to be used for the proper build of the reference database.",
+      "type": "data",
+      "dataFilter": {
+        "dataType": "file"
+      },
+      "maxValues": 1,
+      "minValues": 0
+    },
+    {
+      "id": "section_geneticancestryoptions",
+      "label": "Genetic ancestry options",
+      "helpText": "Parameters used to control genetic ancestry similarity analysis on TARGET samples and variants included in PCA",
+      "type": "section"
+    },
+    {
+      "id": "projection_method",
+      "label": "projection_method",
+      "helpText": "The method for PCA prediction. oadp: most accurate. adp: accurate but slow. sp: fast but inaccurate.",
+      "type": "textbox",
+      "value": "oadp"
+    },
+    {
+      "id": "ancestry_method",
+      "label": "ancestry_method",
+      "helpText": "Method used for population/ancestry assignment",
+      "type": "textbox",
+      "value": "RandomForest"
+    },
+    {
+      "id": "ref_label",
+      "label": "ref_label",
+      "helpText": "Population labels in reference psam to use for assignment",
+      "type": "textbox",
+      "value": "SuperPop"
+    },
+    {
+      "id": "n_popcomp",
+      "label": "n_popcomp",
+      "helpText": "Number of PCs used for population assignment",
+      "type": "integer",
+      "value": 5
+    },
+    {
+      "id": "normalization_method",
+      "label": "normalization_method",
+      "helpText": "Method used for normalisation of genetic ancestry",
+      "type": "textbox",
+      "value": "empirical mean mean+var"
+    },
+    {
+      "id": "n_normalization",
+      "label": "n_normalization",
+      "helpText": "Number of PCs used for population normalisation",
+      "type": "integer",
+      "value": 4
+    },
+    {
+      "id": "load_afreq",
+      "label": "load_afreq",
+      "type": "checkbox",
+      "helpText": "Load allelic frequencies from reference panel when scoring target genomes"
+    },
+    {
+      "id": "pca_maf_target",
+      "label": "pca_maf_target",
+      "helpText": "Minimum MAF threshold in TARGET samples for variants to be included in the PCA.",
+      "type": "number"
+    },
+    {
+      "id": "pca_geno_miss_target",
+      "label": "pca_geno_miss_target",
+      "helpText": "Maximum genotype missingness threshold in TARGET samples for variants to be included in the PCA.",
+      "type": "number",
+      "value": 0.1
+    }
+  ]
+}
