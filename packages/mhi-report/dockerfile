@@ -1,0 +1,41 @@
+FROM rocker/verse:latest
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    libfontconfig1-dev \
+    libfreetype6-dev \
+    libfribidi-dev \
+    libharfbuzz-dev \
+    libpng-dev \
+    libtiff-dev \
+    libjpeg-dev \
+    libxml2-dev \
+    fonts-dejavu \
+    gdebi-core \
+    curl
+
+# HTS + compression tools for upstream VCF/gVCF processing
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bcftools \
+    tabix \
+    zstd \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install Quarto
+RUN curl -LO https://github.com/quarto-dev/quarto-cli/releases/download/v1.3.450/quarto-1.3.450-linux-amd64.deb && \
+    gdebi -n quarto-1.3.450-linux-amd64.deb && \
+    rm quarto-1.3.450-linux-amd64.deb
+
+# Install required R packages
+RUN R -e "install.packages(c('tidyverse', 'quarto', 'ggridges', 'patchwork', 'DT', 'viridis', 'here', 'showtext', 'ggthemes', 'khroma', 'ggpubr'), dependencies=TRUE)" && \
+    R -e "install.packages('tidyplots', repos = c('https://timcdlucas.r-universe.dev', 'https://cloud.r-project.org'))"
+
+COPY assets/report/fontawesome-webfont.ttf /usr/share/fonts/fontawesome-webfont.ttf
+RUN fc-cache -f
+
+# Create working directory with appropriate permissions
+RUN mkdir -p /analysis && \
+    chmod 777 /analysis
+
+WORKDIR /analysis
+
