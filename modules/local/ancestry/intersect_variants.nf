@@ -1,12 +1,11 @@
 process INTERSECT_VARIANTS {
     // labels are defined in conf/modules.config
-    label 'process_single'
+    label 'process_high'
     label 'pgscatalog_utils' // controls conda, docker, + singularity options
 
     tag "$meta.id chromosome $meta.chrom"
 
-    cachedir = params.genotypes_cache ? file(params.genotypes_cache) : workDir
-    storeDir cachedir / "ancestry" / "intersected"
+    publishDir "${params.outdir}/ancestry/intersected", mode: 'symlink'
 
     conda "${task.ext.conda}"
 

@@ -1,10 +1,12 @@
 process PLINK2_RELABELPVAR {
     // labels are defined in conf/modules.config
-    label 'process_low'
+    label 'process_high_memory'
     label "${ params.copy_genomes ? 'copy_genomes' : '' }"
     label "plink2" // controls conda, docker, + singularity options
 
     tag "$meta.id chromosome $meta.chrom"
+
+    publishDir "${params.outdir}/genomes/relabelled", mode: 'symlink'
 
     cachedir = params.genotypes_cache ? file(params.genotypes_cache) : workDir
     storeDir cachedir / "genomes" / "relabelled"

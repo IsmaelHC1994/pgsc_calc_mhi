@@ -1,13 +1,12 @@
 process PLINK2_VCF {
     // labels are defined in conf/modules.config
-    label 'process_medium'
+    label 'process_high_memory'
     label "${ params.copy_genomes ? 'copy_genomes' : '' }"
     label "plink2" // controls conda, docker, + singularity options
 
     tag "$meta.id chromosome $meta.chrom"
 
-    cachedir = params.genotypes_cache ? file(params.genotypes_cache) : workDir
-    storeDir cachedir / "genomes" / "recoded"
+    publishDir "${params.outdir}/genomes/recoded", mode: 'symlink'
 
     conda "${task.ext.conda}"
 
