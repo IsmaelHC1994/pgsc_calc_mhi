@@ -1,122 +1,56 @@
-# The Polygenic Score Catalog Calculator (`pgsc_calc`)
+# MHI-PRS: Cardiac Polygenic Score Workflow
 
-[![Documentation Status](https://readthedocs.org/projects/pgsc-calc/badge/?version=latest)](https://pgsc-calc.readthedocs.io/en/latest/?badge=latest)
-[![pgscatalog/pgsc_calc CI](https://github.com/PGScatalog/pgsc_calc/actions/workflows/ci.yml/badge.svg)](https://github.com/PGScatalog/pgsc_calc/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.5970794.svg)](https://doi.org/10.5281/zenodo.5970794)
+At the Montreal Heart Institute, we adapted the [PGS Catalog Calculator](https://github.com/PGScatalog/pgsc_calc) (pgsc_calc 2.0.1) to calculate cardiac polygenic scores from DRAGEN gVCFs in Illumina Connected Analytics (ICA). We kept pgsc_calc's variant matching, scoring, and ancestry methods. We added the steps that prepare a batch of samples for scoring and turn the results into a French report for each sample.
 
-[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-≥23.10.0-23aa62.svg?labelColor=000000)](https://www.nextflow.io/)
-[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
-[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
+## Workflow
 
-## Introduction
+```mermaid
+flowchart TD
+    subgraph IN["Added at MHI: ICA inputs and genomic preparation"]
+        A["DRAGEN gVCFs and reference files"] --> B["Prepare reference sites and normalize per-sample VCFs"]
+        B --> C["Combine samples into one VCF and convert to PLINK2"]
+    end
+    subgraph CORE["Kept from pgsc_calc 2.0.1"]
+        D["Variant matching, scoring, and ancestry adjustment"]
+        D --> E["Scores, population similarity, and score metadata"]
+    end
+    subgraph OUT["Added at MHI: individual reports"]
+        F["Sample ID to PGS accession CSV"] --> G["Select the scores for each sample"]
+        G --> H["Render individual French HTML reports"]
+    end
+    C --> D
+    E --> G
+```
 
-`pgsc_calc` is a bioinformatics best-practice analysis pipeline for calculating
-polygenic [risk] scores on samples with imputed genotypes using existing scoring
-files from the [Polygenic Score (PGS) Catalog](https://www.pgscatalog.org/)
-and/or user-defined PGS/PRS.
+The entry point is [main_with_gvcf_alt.nf](main_with_gvcf_alt.nf), which imports [workflows/pgsc_calc_alt.nf](workflows/pgsc_calc_alt.nf). In ICA, this entry script was named `main.nf`.
 
-## Pipeline summary
+For the reference-site merge, we adapted [ckandoth's bcftools example](https://gist.github.com/ckandoth/e8d064685b5012937a75d2b7fca584c5), shared in [pgsc_calc discussion #123](https://github.com/PGScatalog/pgsc_calc/discussions/123). The merge adds reference sites, not genotype calls. See [gVCF preparation](readmes/02-gvcf-multisample.md) for how the workflow handles missing calls.
 
-> [!IMPORTANT]  
-> * Whole genome sequencing (WGS) data [are not currently supported by the calculator](https://pgsc-calc.readthedocs.io/en/latest/explanation/match.html#are-your-target-genomes-imputed-are-they-wgs)
-> * It’s possible to [create compatible gVCFs from WGS data](https://github.com/PGScatalog/pgsc_calc/discussions/123#discussioncomment-6469422). We plan to improve support for WGS data in the near future.
+## Run in ICA
 
-<p align="center">
-  <img width="80%" src="https://github.com/PGScatalog/pgsc_calc/assets/11425618/f766b28c-0f75-4344-abf3-3463946e36cc">
-</p>
+When creating the workflow follow [ICA form](inputForm_gvcf_simplified.json) to customize the input form; else import it in ICA (to date 2026-12-17, the workflow in ICA has not been made public as we are still in processing on deciding which cloud service to use in production). The [ICA guide](readmes/03-ica.md) lists the files to stage, the sample-to-PGS mapping, and the reference archive. See [Containers](readmes/04-containers.md) to build or select the report image that has all the dependencies for the report steps of the workflow.
 
-The workflow performs the following steps:
+The same entry point can be run with Nextflow and Docker. For example, with two hg38 gVCFs whose sample IDs match the [example CSV](examples/sample_pgs_mapping.csv):
 
-* Downloading scoring files using the PGS Catalog API in a specified genome build (GRCh37 and GRCh38).
-* Reading custom scoring files (and performing a liftover if genotyping data is in a different build).
-* Automatically combines and creates scoring files for efficient parallel computation of multiple PGS
-    - Matching variants in the scoring files against variants in the target dataset (in plink bfile/pfile or VCF format)
-* Calculates PGS for all samples (linear sum of weights and dosages)
-* Creates a summary report to visualize score distributions and pipeline metadata (variant matching QC)
+```bash
+nextflow run main_with_gvcf_alt.nf -profile docker \
+  --gvcf_files 'inputs/SAMPLE001.gvcf.gz,inputs/SAMPLE002.gvcf.gz' \
+  --reference_genome inputs/hg38.fa.gz \
+  --run_ancestry 'inputs/pgsc_HGDP+1kGP_v1.tar.zst' \
+  --sampleset example \
+  --sample_pgs_mapping examples/sample_pgs_mapping.csv \
+  --pgs_id 'PGS004911,PGS005168,PGS004862,PGS001779' \
+  --outdir results
+```
 
-And optionally:
+## Reports
 
-- Genetic Ancestry: calculate similarity of target samples to populations in a
-  reference dataset ([1000 Genomes (1000G)](http://www.nature.com/nature/journal/v526/n7571/full/nature15393.html)), using principal components analysis (PCA)
-- PGS Normalization: Using reference population data and/or PCA projections to report
-  individual-level PGS predictions (e.g. percentiles, z-scores) that account for genetic ancestry
+The [Quarto template](bin/patient_report_template_filtered.qmd) renders individual French HTML reports in ICA. The [synthetic PDF](examples/mhi_prs_synthetic_example.pdf) shows the layout without using real patient data. The percentile shown in the reports compare a score with a reference distribution and it does not give an absolute disease probability.
 
-See documentation for a list of planned [features under development](https://pgsc-calc.readthedocs.io/en/latest/index.html#Features-under-development).
-
-### PGS applications and libraries
-
-`pgsc_calc` uses applications and libraries internally developed at the PGS Catalog, which can do helpful things like:
-
-* Query the PGS Catalog to bulk download scoring files in a specific genome build
-* Match variants from scoring files to target variants
-* Adjust calculated PGS in the context of genetic ancestry
-
-If you want to write Python code to work with PGS, [check out the `pygscatalog` repository to learn more](https://github.com/PGScatalog/pygscatalog).
-
-If you want a simpler way of working with PGS, ignore this section and continue below to learn more about `pgsc_calc`.
-
-## Quick start
-
-1. Install
-[`Nextflow`](https://www.nextflow.io/docs/latest/getstarted.html#installation)
-(`>=23.10.0`)
-
-2. Install [`Docker`](https://docs.docker.com/engine/installation/) or
-[`Singularity (v3.8.3 minimum)`](https://www.sylabs.io/guides/3.0/user-guide/)
-(please only use [`Conda`](https://conda.io/miniconda.html) as a last resort)
-
-3. Download the pipeline and test it on a minimal dataset with a single command:
-
-    ```console
-    nextflow run pgscatalog/pgsc_calc -profile test,<docker/singularity/conda>
-    ```
-
-4. Start running your own analysis!
-
-    ```console
-    nextflow run pgscatalog/pgsc_calc -profile <docker/singularity/conda> --input samplesheet.csv --pgs_id PGS001229
-    ```
-
-See [getting
-started](https://pgsc-calc.readthedocs.io/en/latest/getting-started.html) for more
-details.
-
-## Documentation
-
-[Full documentation is available on Read the Docs](https://pgsc-calc.readthedocs.io/)
+See [scoring inputs and outputs](readmes/01-pgscalc.md), [gVCF preparation](readmes/02-gvcf-multisample.md), and [workflow changes](readmes/05-nextflow-adaptations.md).
 
 ## Credits
 
-pgscatalog/pgsc_calc is developed as part of the PGS Catalog project, a
-collaboration between the University of Cambridge’s Department of Public Health
-and Primary Care (Michael Inouye, Samuel Lambert) and the European
-Bioinformatics Institute (Helen Parkinson, Laura Harris).
+MHI-PRS builds on pgsc_calc 2.0.1 from the [PGS Catalog team](https://github.com/PGScatalog/pgsc_calc). If you use the workflow, cite [Lambert, Wingfield et al. (2024)](https://doi.org/10.1038/s41588-024-01937-x). See [CITATIONS.md](CITATIONS.md) for the tools and data used by pgsc_calc.
 
-The pipeline seeks to provide a standardized workflow for PGS calculation and
-ancestry inference implemented in nextflow derived from an existing set of
-tools/scripts developed by Inouye lab (Rodrigo Canovas, Scott Ritchie, Jingqin
-Wu) and PGS Catalog teams (Samuel Lambert, Laurent Gil).
-
-The adaptation of the codebase, nextflow implementation, and PGS Catalog features
-are written by Benjamin Wingfield, Samuel Lambert, Laurent Gil with additional input
-from Aoife McMahon (EBI). Development of new features, testing, and code review
-is ongoing including Inouye lab members (Rodrigo Canovas, Scott Ritchie) and others. If 
-you use the tool we ask you to cite our paper describing software and updated PGS Catalog resource:
-
-- >Lambert, Wingfield _et al._ (2024) Enhancing the Polygenic Score Catalog with tools for score 
-  calculation and ancestry normalization. Nature Genetics.
-  doi:[10.1038/s41588-024-01937-x](https://doi.org/10.1038/s41588-024-01937-x).
-
-This pipeline is distrubuted under an [Apache License](LICENSE) amd uses code and 
-infrastructure developed and maintained by the [nf-core](https://nf-co.re) community 
-(Ewels *et al. Nature Biotech* (2020) doi:[10.1038/s41587-020-0439-x](https://doi.org/10.1038/s41587-020-0439-x)), 
-reused here under the [MIT license](https://github.com/nf-core/tools/blob/master/LICENSE).
-
-Additional references of open-source tools and data used in this pipeline are described in
-[`CITATIONS.md`](CITATIONS.md).
-
-This work has received funding from EMBL-EBI core funds, the Baker Institute,
-the University of Cambridge, Health Data Research UK (HDRUK), and the European
-Union’s Horizon 2020 research and innovation programme under grant agreement No
-101016775 INTERVENE.
+This fork retains the upstream [Apache 2.0 license](LICENSE) and includes code from [nf-core](https://nf-co.re) under its [MIT license](https://github.com/nf-core/tools/blob/master/LICENSE).
